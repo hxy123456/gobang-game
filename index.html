@@ -5,10 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>五子棋 · 墨韵棋室</title>
-    <!-- 引入中文特色字体 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+    <!-- 引入本地化中文特色字体（替代Google Fonts，解决中国网络加载问题） -->
   </head>
   <body>
     <!-- 游戏整体布局：左侧面板 + 中央棋盘 -->
@@ -39,14 +36,19 @@
         </div>
         <!-- 重新开始按钮 -->
         <button class="restart-btn" id="restart-btn">重新开局</button>
+        <!-- 悔棋按钮 -->
+        <button class="undo-btn" id="undo-btn">悔棋</button>
       </aside>
       <!-- 中央棋盘区域 -->
       <main class="board-area">
         <h1 class="game-title">五子棋</h1>
+        <!-- 无障碍：屏幕阅读器状态通知区域 -->
+        <div class="sr-only" aria-live="polite" id="aria-status">黑方落子</div>
         <div class="status-bar" id="status">黑方落子</div>
         <div class="board-frame">
           <div class="board-wrapper">
-            <canvas id="board-canvas"></canvas>
+            <!-- 无障碍：Canvas添加ARIA标签 -->
+            <canvas id="board-canvas" role="img" aria-label="五子棋棋盘，15×15网格"></canvas>
           </div>
         </div>
       </main>

@@ -1,4 +1,6 @@
 // 五子棋游戏主入口文件
+// @ts-check
+import './fonts.css'
 import './style.css'
 import {
   createBoard,
@@ -13,6 +15,9 @@ import {
   WHITE
 } from './game.js'
 
+/** @typedef {import('./game.js').Piece} Piece */
+/** @typedef {import('./game.js').Board} Board */
+
 // 棋盘绘制参数
 const CELL_SIZE = 36;    // 每格间距（像素）
 const PADDING = 24;      // 棋盘边距（像素）
@@ -22,30 +27,43 @@ const PIECE_RADIUS = 15; // 棋子半径（像素）
 const canvasSize = PADDING * 2 + (BOARD_SIZE - 1) * CELL_SIZE;
 
 // 获取画布元素并设置尺寸
-const canvas = document.getElementById('board-canvas');
-canvas.width = canvasSize;
-canvas.height = canvasSize;
-const ctx = canvas.getContext('2d');
+const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('board-canvas'));
+// 高DPI适配：根据devicePixelRatio设置Canvas实际像素尺寸
+const dpr = window.devicePixelRatio || 1;
+canvas.width = canvasSize * dpr;
+canvas.height = canvasSize * dpr;
+// CSS显示尺寸保持不变，避免布局变化
+canvas.style.width = canvasSize + 'px';
+canvas.style.height = canvasSize + 'px';
+const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+// 缩放绘图上下文，使绘制坐标仍使用逻辑像素
+ctx.scale(dpr, dpr);
 
 // 获取界面元素
-const statusEl = document.getElementById('status');
-const restartBtn = document.getElementById('restart-btn');
-const blackCard = document.getElementById('black-card');
-const whiteCard = document.getElementById('white-card');
-const blackStatus = document.getElementById('black-status');
-const whiteStatus = document.getElementById('white-status');
-const moveCountEl = document.getElementById('move-count');
+const statusEl = /** @type {HTMLElement} */ (document.getElementById('status'));
+const ariaStatusEl = /** @type {HTMLElement} */ (document.getElementById('aria-status'));
+const restartBtn = /** @type {HTMLElement} */ (document.getElementById('restart-btn'));
+const undoBtn = /** @type {HTMLElement} */ (document.getElementById('undo-btn'));
+const blackCard = /** @type {HTMLElement} */ (document.getElementById('black-card'));
+const whiteCard = /** @type {HTMLElement} */ (document.getElementById('white-card'));
+const blackStatus = /** @type {HTMLElement} */ (document.getElementById('black-status'));
+const whiteStatus = /** @type {HTMLElement} */ (document.getElementById('white-status'));
+const moveCountEl = /** @type {HTMLElement} */ (document.getElementById('move-count'));
 
 // 游戏状态变量
 let board = createBoard();       // 当前棋盘状态
-let currentPlayer = BLACK;       // 当前落子方
+let currentPlayer = /** @type {Piece} */ (BLACK);       // 当前落子方
 let gameOver = false;            // 游戏是否结束
+/** @type {{row: number, col: number}|null} */
 let lastMove = null;             // 最后一步落子位置
 let moveCount = 0;               // 当前步数
+/** @type {{row: number, col: number}|null} */
+let hoverPos = null;             // 鼠标悬停位置（用于落子预览）
+/** @type {Array<{row: number, col: number, player: number, board: number[][]}>} */
+let moveHistory = [];            // 落子历史栈（用于悔棋）
 
 // 绘制棋盘网格线 — 水墨风格
 function drawBoard() {
-  // 清空画布
   ctx.clearRect(0, 0, canvasSize, canvasSize);
 
   // 棋盘背景：仿木纹渐变
@@ -74,13 +92,11 @@ function drawBoard() {
   for (let i = 0; i < BOARD_SIZE; i++) {
     const pos = PADDING + i * CELL_SIZE;
 
-    // 绘制横线
     ctx.beginPath();
     ctx.moveTo(PADDING, pos);
     ctx.lineTo(PADDING + (BOARD_SIZE - 1) * CELL_SIZE, pos);
     ctx.stroke();
 
-    // 绘制竖线
     ctx.beginPath();
     ctx.moveTo(pos, PADDING);
     ctx.lineTo(pos, PADDING + (BOARD_SIZE - 1) * CELL_SIZE);
@@ -102,6 +118,7 @@ function drawBoard() {
 }
 
 // 绘制单个棋子 — 增加光泽效果
+/** @param {number} row @param {number} col @param {number} player */
 function drawPiece(row, col, player) {
   const x = PADDING + col * CELL_SIZE;
   const y = PADDING + row * CELL_SIZE;
@@ -117,14 +134,12 @@ function drawPiece(row, col, player) {
   ctx.arc(x, y, PIECE_RADIUS, 0, Math.PI * 2);
 
   if (player === BLACK) {
-    // 黑子：径向渐变，模拟光泽
     const grad = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, PIECE_RADIUS);
     grad.addColorStop(0, '#444');
     grad.addColorStop(1, '#000');
     ctx.fillStyle = grad;
     ctx.fill();
   } else {
-    // 白子：径向渐变，模拟光泽
     const grad = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, PIECE_RADIUS);
     grad.addColorStop(0, '#fff');
     grad.addColorStop(1, '#ddd');
@@ -148,6 +163,26 @@ function drawLastMoveMarker() {
   ctx.fill();
 }
 
+// 绘制落子预览 — 半透明棋子提示悬停位置
+function drawHoverPreview() {
+  if (!hoverPos || gameOver) return;
+  const { row, col } = hoverPos;
+  if (board[row][col] !== EMPTY) return;
+  const x = PADDING + col * CELL_SIZE;
+  const y = PADDING + row * CELL_SIZE;
+  ctx.beginPath();
+  ctx.arc(x, y, PIECE_RADIUS, 0, Math.PI * 2);
+  ctx.fillStyle = currentPlayer === BLACK
+    ? 'rgba(0, 0, 0, 0.3)'
+    : 'rgba(255, 255, 255, 0.3)';
+  ctx.fill();
+  if (currentPlayer === WHITE) {
+    ctx.strokeStyle = 'rgba(136, 136, 136, 0.3)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+}
+
 // 完整绘制棋盘和所有棋子
 function render() {
   drawBoard();
@@ -159,24 +194,25 @@ function render() {
     }
   }
   drawLastMoveMarker();
+  drawHoverPreview();
 }
 
 // 更新状态提示文字
+/** @param {string} text @param {boolean} [isWin] */
 function updateStatus(text, isWin = false) {
   statusEl.textContent = text;
   statusEl.className = isWin ? 'status-bar win' : 'status-bar';
+  ariaStatusEl.textContent = text;
 }
 
 // 更新玩家卡片活跃状态
 function updatePlayerCards() {
-  // 黑方卡片：当前为黑方时高亮
   if (currentPlayer === BLACK && !gameOver) {
     blackCard.classList.add('active');
     whiteCard.classList.remove('active');
     blackStatus.textContent = '思考中...';
     whiteStatus.textContent = '等待';
   } else if (currentPlayer === WHITE && !gameOver) {
-    // 白方卡片：当前为白方时高亮
     whiteCard.classList.add('active');
     blackCard.classList.remove('active');
     whiteStatus.textContent = '思考中...';
@@ -186,16 +222,20 @@ function updatePlayerCards() {
 
 // 更新步数显示
 function updateMoveCount() {
-  moveCountEl.textContent = moveCount;
+  moveCountEl.textContent = String(moveCount);
 }
 
 // 处理鼠标点击事件，实现落子逻辑
+/** @param {{clientX: number, clientY: number}} e */
 function handleClick(e) {
   if (gameOver) return;
 
   const rect = canvas.getBoundingClientRect();
-  const clickX = e.clientX - rect.left;
-  const clickY = e.clientY - rect.top;
+  // 计算Canvas显示尺寸与逻辑尺寸的比例，修正CSS缩放导致的坐标偏移
+  const scaleX = canvasSize / rect.width;
+  const scaleY = canvasSize / rect.height;
+  const clickX = (e.clientX - rect.left) * scaleX;
+  const clickY = (e.clientY - rect.top) * scaleY;
 
   // 将像素坐标转换为棋盘行列索引
   const col = Math.round((clickX - PADDING) / CELL_SIZE);
@@ -209,6 +249,8 @@ function handleClick(e) {
   board = newBoard;
   lastMove = { row, col };
   moveCount++;
+  // 记录落子历史，用于悔棋
+  moveHistory.push({ row, col, player: currentPlayer, board: board });
 
   // 检查是否有玩家获胜
   const winner = checkWin(board, row, col);
@@ -216,7 +258,6 @@ function handleClick(e) {
     gameOver = true;
     render();
     updateStatus(`${getPlayerName(winner)}获胜！`, true);
-    // 获胜时更新卡片状态
     if (winner === BLACK) {
       blackCard.classList.add('active');
       whiteCard.classList.remove('active');
@@ -233,7 +274,7 @@ function handleClick(e) {
   }
 
   // 检查是否平局
-  if (checkDraw(board)) {
+  if (checkDraw(board, moveCount)) {
     gameOver = true;
     render();
     updateStatus('平局！', true);
@@ -258,16 +299,74 @@ function restartGame() {
   gameOver = false;
   lastMove = null;
   moveCount = 0;
+  moveHistory = [];
+  hoverPos = null;
   render();
   updateStatus('黑方落子');
   updatePlayerCards();
   updateMoveCount();
 }
 
+// 悔棋功能：撤销最近一步落子
+function undoMove() {
+  if (moveHistory.length === 0 || gameOver) return;
+  moveHistory.pop();
+  if (moveHistory.length > 0) {
+    const prev = moveHistory[moveHistory.length - 1];
+    board = /** @type {Board} */ (prev.board);
+    lastMove = { row: prev.row, col: prev.col };
+    currentPlayer = switchPlayer(/** @type {Piece} */ (prev.player));
+    moveCount = moveHistory.length;
+  } else {
+    board = createBoard();
+    currentPlayer = BLACK;
+    lastMove = null;
+    moveCount = 0;
+  }
+  render();
+  updateStatus(`${getPlayerName(currentPlayer)}落子`);
+  updatePlayerCards();
+  updateMoveCount();
+}
+
 // 绑定画布点击事件
 canvas.addEventListener('click', handleClick);
+// 绑定移动端触摸事件，防止延迟和双击缩放
+canvas.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  if (gameOver) return;
+  const touch = e.changedTouches[0];
+  handleClick({
+    clientX: touch.clientX,
+    clientY: touch.clientY
+  });
+});
+canvas.style.touchAction = 'none';
+// 绑定鼠标移动事件，实现落子预览
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvasSize / rect.width;
+  const scaleY = canvasSize / rect.height;
+  const mouseX = (e.clientX - rect.left) * scaleX;
+  const mouseY = (e.clientY - rect.top) * scaleY;
+  const col = Math.round((mouseX - PADDING) / CELL_SIZE);
+  const row = Math.round((mouseY - PADDING) / CELL_SIZE);
+  if (row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE) {
+    hoverPos = { row, col };
+  } else {
+    hoverPos = null;
+  }
+  render();
+});
+// 鼠标离开棋盘时清除预览
+canvas.addEventListener('mouseleave', () => {
+  hoverPos = null;
+  render();
+});
 // 绑定重新开始按钮事件
 restartBtn.addEventListener('click', restartGame);
+// 绑定悔棋按钮事件
+undoBtn.addEventListener('click', undoMove);
 
 // 初始化界面
 render();
