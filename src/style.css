@@ -1,0 +1,330 @@
+/* 五子棋 · 墨韵棋室 — 东方水墨风格界面 */
+
+/* 设计色板：以墨色、宣纸色、朱砂色为核心 */
+:root {
+  --ink: #1a1a2e;           /* 墨色 — 主文字 */
+  --ink-light: #3d3d5c;     /* 浅墨 — 辅文字 */
+  --paper: #f4efe0;         /* 宣纸色 — 主背景 */
+  --paper-dark: #e8dcc8;    /* 深宣纸 — 面板背景 */
+  --board-bg: #d4a843;      /* 棋盘木色 */
+  --board-line: #5c3d1a;    /* 棋盘线色 */
+  --cinnabar: #c0392b;      /* 朱砂 — 强调色 */
+  --cinnabar-light: #e74c3c; /* 浅朱砂 */
+  --gold: #c9a84c;          /* 金色 — 边框装饰 */
+  --gold-dim: #8b6914;      /* 暗金 */
+  --shadow-ink: rgba(26, 26, 46, 0.15); /* 墨影 */
+  --shadow-deep: rgba(26, 26, 46, 0.3); /* 深墨影 */
+}
+
+/* 页面基础样式 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  /* 宣纸色背景，带微妙纹理 */
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 20% 80%, rgba(212, 168, 67, 0.06) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(192, 57, 43, 0.04) 0%, transparent 50%);
+  /* 使用中文衬线字体 */
+  font-family: 'Noto Serif SC', 'ZCOOL XiaoWei', serif;
+  min-height: 100vh;
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+/* 游戏整体布局：左右分栏 */
+.game-layout {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 32px;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+/* 左侧信息面板 */
+.side-panel {
+  /* 面板背景：深宣纸色 */
+  background: var(--paper-dark);
+  /* 金色边框装饰 */
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  padding: 28px 24px;
+  width: 220px;
+  /* 墨影效果 */
+  box-shadow:
+    0 4px 20px var(--shadow-ink),
+    inset 0 1px 0 rgba(201, 168, 76, 0.3);
+  /* 入场动画 */
+  animation: panelSlideIn 0.6s ease-out;
+}
+
+/* 面板标题 */
+.panel-title {
+  font-family: 'ZCOOL XiaoWei', serif;
+  font-size: 20px;
+  color: var(--ink);
+  /* 底部金色装饰线 */
+  border-bottom: 2px solid var(--gold);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  letter-spacing: 4px;
+}
+
+/* 玩家信息卡片 */
+.player-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  /* 圆角卡片 */
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(244, 239, 224, 0.5);
+  /* 过渡动画 */
+  transition: all 0.3s ease;
+}
+
+/* 当前活跃玩家卡片高亮 */
+.player-card.active {
+  border-color: var(--cinnabar);
+  background: rgba(192, 57, 43, 0.08);
+  /* 朱砂色左侧指示条 */
+  box-shadow: inset 3px 0 0 var(--cinnabar);
+}
+
+/* 棋子预览圆点 */
+.piece-preview {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  /* 棋子阴影 */
+  box-shadow: 1px 2px 4px var(--shadow-deep);
+}
+
+/* 黑子预览 */
+.black-preview {
+  background: radial-gradient(circle at 40% 35%, #444, #000);
+}
+
+/* 白子预览 */
+.white-preview {
+  background: radial-gradient(circle at 40% 35%, #fff, #ddd);
+  border: 1px solid #999;
+}
+
+/* 玩家名称 */
+.player-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 2px;
+}
+
+/* 玩家状态文字 */
+.player-status {
+  font-size: 13px;
+  color: var(--ink-light);
+  margin-top: 2px;
+}
+
+/* 步数信息 */
+.move-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  margin-top: 8px;
+  /* 金色边框 */
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  background: rgba(244, 239, 224, 0.5);
+}
+
+/* 步数标签 */
+.move-label {
+  font-size: 14px;
+  color: var(--ink-light);
+  letter-spacing: 2px;
+}
+
+/* 步数数字 */
+.move-count {
+  font-family: 'ZCOOL XiaoWei', serif;
+  font-size: 24px;
+  color: var(--cinnabar);
+  font-weight: 700;
+}
+
+/* 重新开始按钮 */
+.restart-btn {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px 0;
+  font-family: 'ZCOOL XiaoWei', serif;
+  font-size: 16px;
+  letter-spacing: 4px;
+  /* 朱砂色按钮 */
+  background: var(--cinnabar);
+  color: var(--paper);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  /* 过渡动画 */
+  transition: all 0.25s ease;
+  /* 按钮阴影 */
+  box-shadow: 0 3px 10px rgba(192, 57, 43, 0.3);
+}
+
+/* 按钮悬停：加深颜色 + 上浮 */
+.restart-btn:hover {
+  background: var(--cinnabar-light);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(192, 57, 43, 0.4);
+}
+
+/* 按钮按下：下沉 */
+.restart-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(192, 57, 43, 0.3);
+}
+
+/* 中央棋盘区域 */
+.board-area {
+  text-align: center;
+  /* 入场动画 */
+  animation: boardFadeIn 0.8s ease-out;
+}
+
+/* 游戏标题 */
+.game-title {
+  font-family: 'ZCOOL XiaoWei', serif;
+  font-size: 42px;
+  color: var(--ink);
+  letter-spacing: 12px;
+  margin-bottom: 8px;
+  /* 标题下方金色装饰线 */
+  position: relative;
+}
+
+/* 标题装饰线 */
+.game-title::after {
+  content: '';
+  display: block;
+  width: 60px;
+  height: 2px;
+  background: var(--gold);
+  margin: 8px auto 0;
+}
+
+/* 状态提示栏 */
+.status-bar {
+  font-size: 16px;
+  color: var(--ink-light);
+  margin-bottom: 16px;
+  letter-spacing: 2px;
+  /* 固定高度避免布局跳动 */
+  height: 24px;
+  transition: all 0.3s ease;
+}
+
+/* 获胜时状态文字高亮 */
+.status-bar.win {
+  color: var(--cinnabar);
+  font-weight: 700;
+  font-size: 18px;
+  /* 获胜文字动画 */
+  animation: winPulse 0.6s ease-in-out;
+}
+
+/* 棋盘外框 — 双层边框装饰 */
+.board-frame {
+  /* 外层金色边框 */
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 8px;
+  /* 深墨影 */
+  box-shadow:
+    0 8px 30px var(--shadow-deep),
+    0 2px 8px var(--shadow-ink);
+  display: inline-block;
+  background: var(--paper-dark);
+}
+
+/* 棋盘内框 */
+.board-wrapper {
+  /* 内层暗金边框 */
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
+  display: inline-block;
+  overflow: hidden;
+}
+
+/* 棋盘画布 */
+#board-canvas {
+  cursor: pointer;
+  border-radius: 8px;
+  /* 悬停时微妙光效 */
+  transition: filter 0.2s ease;
+}
+
+/* 画布悬停微光 */
+#board-canvas:hover {
+  filter: brightness(1.02);
+}
+
+/* 面板入场动画 */
+@keyframes panelSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 棋盘入场动画 */
+@keyframes boardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 获胜文字脉冲动画 */
+@keyframes winPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* 响应式布局：小屏幕时面板移到下方 */
+@media (max-width: 768px) {
+  .game-layout {
+    flex-direction: column;
+    gap: 20px;
+    padding: 16px;
+  }
+
+  .side-panel {
+    width: 100%;
+    max-width: 400px;
+    padding: 20px 16px;
+  }
+
+  .game-title {
+    font-size: 32px;
+    letter-spacing: 8px;
+  }
+}

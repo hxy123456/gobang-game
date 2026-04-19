@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <!-- 页面元信息 -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>五子棋 · 墨韵棋室</title>
+    <!-- 引入中文特色字体 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <!-- 游戏整体布局：左侧面板 + 中央棋盘 -->
+    <div class="game-layout">
+      <!-- 左侧信息面板 -->
+      <aside class="side-panel">
+        <div class="panel-title">棋局信息</div>
+        <!-- 黑方信息卡片 -->
+        <div class="player-card active" id="black-card">
+          <div class="piece-preview black-preview"></div>
+          <div class="player-info">
+            <div class="player-name">黑方</div>
+            <div class="player-status" id="black-status">思考中...</div>
+          </div>
+        </div>
+        <!-- 白方信息卡片 -->
+        <div class="player-card" id="white-card">
+          <div class="piece-preview white-preview"></div>
+          <div class="player-info">
+            <div class="player-name">白方</div>
+            <div class="player-status" id="white-status">等待</div>
+          </div>
+        </div>
+        <!-- 步数计数 -->
+        <div class="move-info">
+          <span class="move-label">当前步数</span>
+          <span class="move-count" id="move-count">0</span>
+        </div>
+        <!-- 重新开始按钮 -->
+        <button class="restart-btn" id="restart-btn">重新开局</button>
+      </aside>
+      <!-- 中央棋盘区域 -->
+      <main class="board-area">
+        <h1 class="game-title">五子棋</h1>
+        <div class="status-bar" id="status">黑方落子</div>
+        <div class="board-frame">
+          <div class="board-wrapper">
+            <canvas id="board-canvas"></canvas>
+          </div>
+        </div>
+      </main>
+    </div>
+    <!-- 引入游戏逻辑模块 -->
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
